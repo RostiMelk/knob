@@ -67,6 +67,15 @@ docker run --rm ${tty[@]+"${tty[@]}"} \
     set -e
     . "$IDF_PATH/export.sh" >/dev/null
     idf=(idf.py -B "$OUT" -D SDKCONFIG="$OUT/sdkconfig")
+    # An existing sdkconfig wins over sdkconfig.defaults*, so a changed
+    # default (say, tokens filled in later) would be ignored. Start afresh.
+    for f in sdkconfig.defaults*; do
+      if [ "$f" -nt "$OUT/sdkconfig" ]; then
+        echo "$f changed: regenerating sdkconfig"
+        rm -f "$OUT/sdkconfig"
+        break
+      fi
+    done
     # set-target wipes the build dir, so only on the first run.
     [ -f "$OUT/CMakeCache.txt" ] || "${idf[@]}" set-target esp32s3
     "${idf[@]}" build
