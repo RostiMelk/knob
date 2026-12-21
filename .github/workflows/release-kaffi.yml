@@ -15,9 +15,9 @@ on:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
-    container:
-      image: espressif/idf:v5.4
+    # A Mac runner: kaffi's SF fonts are made from the system fonts there
+    # (see .github/actions/build-kaffi-mac).
+    runs-on: macos-15
     env:
       SANITY_PROJECT: j7764jbe
       SANITY_DATASET: production
@@ -47,14 +47,7 @@ jobs:
           EOF
 
       - name: Build
-        shell: bash
-        working-directory: apps/kaffi
-        run: |
-          . $IDF_PATH/export.sh
-          idf.py set-target esp32s3
-          idf.py build
-        env:
-          IDF_TARGET: esp32s3
+        uses: ./.github/actions/build-kaffi-mac
 
       - name: Publish to Sanity
         shell: bash

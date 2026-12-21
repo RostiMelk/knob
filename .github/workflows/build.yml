@@ -19,40 +19,32 @@ jobs:
       - name: Host tests radio
         run: apps/radio/test/run.sh
 
-  build:
+  kaffi-host-tests:
     runs-on: ubuntu-latest
-    container:
-      image: espressif/idf:v5.4
-    strategy:
-      matrix:
-        app: [kaffi]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Host tests ${{ matrix.app }}
-        shell: bash
-        run: |
-          if [ -x apps/${{ matrix.app }}/test/run.sh ]; then
-            apps/${{ matrix.app }}/test/run.sh
-          fi
+      - name: Host tests kaffi
+        run: apps/kaffi/test/run.sh
 
-      - name: Build ${{ matrix.app }}
-        shell: bash
-        working-directory: apps/${{ matrix.app }}
-        run: |
-          . $IDF_PATH/export.sh
-          idf.py set-target esp32s3
-          idf.py build
-        env:
-          IDF_TARGET: esp32s3
+  # Kaffi draws in Apple's SF fonts too, so it builds on a Mac runner, where
+  # scripts/gen_fonts.py can make them from the system fonts.
+  build-kaffi:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build kaffi
+        uses: ./.github/actions/build-kaffi-mac
 
       - name: Report binary size
         shell: bash
-        working-directory: apps/${{ matrix.app }}
+        working-directory: apps/kaffi
         run: |
-          . $IDF_PATH/export.sh
-          echo "## ${{ matrix.app }} — Binary Size" >> $GITHUB_STEP_SUMMARY
+          . ~/esp/esp-idf/export.sh
+          echo "## kaffi — Binary Size" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
           idf.py size 2>/dev/null | tail -20 >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY

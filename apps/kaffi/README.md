@@ -108,6 +108,10 @@ bad release can't brick a device an ocean away.
 
 Requires `KAFFI_SANITY_TOKEN` and `KAFFI_DIR_TOKEN` as GitHub Actions secrets.
 
+The build runs on a macOS runner (`.github/actions/build-kaffi-mac`), because kaffi's
+SF fonts are made from the Mac's system fonts and stay out of git. The PR build check uses
+the same action.
+
 ## Studio
 
 Hosted at <https://kaffi.sanity.studio/>, bun-managed:
