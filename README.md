@@ -93,6 +93,17 @@ All top-level scripts accept an app name as the first argument. If omitted, they
 
 Each app gets its own `build/` directory and `sdkconfig`. Building one app doesn't affect another.
 
+### Without ESP-IDF installed (Docker)
+
+On a Mac with Docker (or Colima), you can build in the `espressif/idf` image instead. The script makes the fonts on the Mac, builds in `apps/<app>/build/docker`, and merges everything into one image to flash at `0x0`:
+
+```bash
+scripts/docker-build.sh kaffi
+uvx esptool --chip esp32s3 write-flash 0x0 apps/kaffi/build/docker/kaffi-merged.bin
+```
+
+Docker on a Mac can't reach USB, so flashing runs on the Mac, with `esptool` as above or from Chrome at [esptool-js](https://espressif.github.io/esptool-js/). The repo must be in a folder Docker can mount (with Colima, `~/Documents` isn't by default).
+
 ## Creating a New App
 
 ### 1. Copy the template

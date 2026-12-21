@@ -11,8 +11,10 @@
 # 3. Merges bootloader, partition table, OTA data and app into
 #    apps/<app>/build/docker/<app>-merged.bin.
 #
-# Flash it from Chrome at https://espressif.github.io/esptool-js/: Connect,
-# address 0x0, pick the merged file, Program. Docker on a Mac can't reach USB.
+# Docker on a Mac can't reach USB, so flash from the Mac itself, either
+#   uvx esptool --chip esp32s3 write-flash 0x0 apps/<app>/build/docker/<app>-merged.bin
+# or from Chrome at https://espressif.github.io/esptool-js/: Connect,
+# address 0x0, pick the merged file, Program.
 # If it finds the wrong chip, flip the USB-C cable; if it won't connect, hold
 # BOOT while plugging in.
 #
