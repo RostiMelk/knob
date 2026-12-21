@@ -1,6 +1,6 @@
 name: Set up the kaffi release build on macOS
 description: >
-  Gets a macOS runner ready to build apps/kaffi: ESP-IDF v5.4 with its pinned
+  Gets a macOS runner ready to build apps/kaffi: ESP-IDF v5.4.5 with its pinned
   CMake and Ninja, and kaffi's SF fonts. Kaffi draws in Apple's SF fonts,
   which stay out of git and are made from the Mac's own system fonts by
   scripts/gen_fonts.py, so the build can't run on Linux. The generated fonts
@@ -41,15 +41,15 @@ runs:
         path: |
           ~/esp/esp-idf
           ~/.espressif
-        key: esp-idf-v5.4-${{ runner.os }}-${{ runner.arch }}-py${{ steps.py.outputs.python-version }}
+        key: esp-idf-v5.4.5-${{ runner.os }}-${{ runner.arch }}-py${{ steps.py.outputs.python-version }}
 
-    # Matches the espressif/idf:v5.4 image the Linux builds used. CMake and
+    # Matches the espressif/idf:v5.4.5 image the Linux build check uses. CMake and
     # Ninja come from ESP-IDF's own pinned versions, not Homebrew's latest.
     - name: Install ESP-IDF
       if: steps.idf-cache.outputs.cache-hit != 'true'
       shell: bash
       run: |
-        git clone --quiet --depth 1 --branch v5.4 --recursive --shallow-submodules \
+        git clone --quiet --depth 1 --branch v5.4.5 --recursive --shallow-submodules \
           https://github.com/espressif/esp-idf.git ~/esp/esp-idf
         ~/esp/esp-idf/install.sh esp32s3
         python ~/esp/esp-idf/tools/idf_tools.py install cmake ninja

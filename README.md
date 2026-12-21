@@ -48,7 +48,7 @@ Each app under `apps/` is a fully standalone ESP-IDF project. It has its own `CM
 
 ```bash
 # Install ESP-IDF (one-time):
-git clone -b v5.4 --recursive https://github.com/espressif/esp-idf.git ~/esp/esp-idf
+git clone -b v5.4.5 --recursive https://github.com/espressif/esp-idf.git ~/esp/esp-idf
 cd ~/esp/esp-idf && ./install.sh esp32s3
 
 # Source it (every new terminal):
