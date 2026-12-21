@@ -59,4 +59,4 @@ Partition names in code must match CSV exactly.
 ## CI
 
 GitHub Actions (`.github/workflows/build.yml`) runs `idf.py build` on every PR.
-Uses `espressif/idf:v5.4` Docker image.
+Uses `espressif/idf:v5.4.5` Docker image.

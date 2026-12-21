@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     container:
-      image: espressif/idf:v5.4
+      image: espressif/idf:v5.4.5
     env:
       # google/fonts at a fixed commit; files checked against these hashes.
       FONTS_REF: ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
