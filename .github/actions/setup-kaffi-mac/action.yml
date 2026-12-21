@@ -1,4 +1,4 @@
-name: Set up the kaffi build on macOS
+name: Set up the kaffi release build on macOS
 description: >
   Gets a macOS runner ready to build apps/kaffi: ESP-IDF v5.4 with its pinned
   CMake and Ninja, and kaffi's SF fonts. Kaffi draws in Apple's SF fonts,
@@ -6,6 +6,9 @@ description: >
   scripts/gen_fonts.py, so the build can't run on Linux. The generated fonts
   stay on the runner: never upload them as an artifact or cache them, since
   they're licensed for Apple platforms only.
+
+  Used by release-kaffi.yml; the PR build check runs on Linux with open
+  stand-in fonts instead (build.yml).
 
   Run this before any secrets are written to the workspace: it downloads and
   runs third-party code (uv, fonttools, lv_font_conv). The caller builds with

@@ -30,8 +30,11 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PRO = "/System/Library/Fonts/SFNS.ttf"
-ROUNDED = "/System/Library/Fonts/SFNSRounded.ttf"
+# KNOB_FONT_PRO / KNOB_FONT_ROUNDED swap in other variable fonts. Linux CI uses
+# open stand-ins (Inter, Nunito) only to check that the code builds; those
+# fonts must never end up on a device or in a release.
+PRO = os.environ.get("KNOB_FONT_PRO", "/System/Library/Fonts/SFNS.ttf")
+ROUNDED = os.environ.get("KNOB_FONT_ROUNDED", "/System/Library/Fonts/SFNSRounded.ttf")
 
 # SF's named instances.
 WEIGHTS = {

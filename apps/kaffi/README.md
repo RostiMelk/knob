@@ -108,10 +108,13 @@ bad release can't brick a device an ocean away.
 
 Requires `KAFFI_SANITY_TOKEN` and `KAFFI_DIR_TOKEN` as GitHub Actions secrets.
 
-The build runs on a macOS runner (`.github/actions/setup-kaffi-mac`), because kaffi's
-SF fonts are made from the Mac's system fonts and stay out of git. The PR build check uses
-the same setup. CI fonts come from the runner's macOS version, so glyphs can differ
-slightly from a build made on your own Mac.
+Releases build on a macOS runner (`.github/actions/setup-kaffi-mac`), because kaffi's
+SF fonts are made from the Mac's system fonts and stay out of git. Their fonts come from the
+runner's macOS version, so glyphs can differ slightly from a build made on your own Mac.
+
+The PR build check (`build.yml`) runs on Linux instead, with open stand-ins (Inter for SF Pro,
+Nunito for SF Rounded) cut to the same file names by `scripts/gen_fonts.py`. It only proves
+the code builds; nothing it builds ships.
 
 ## Studio
 
