@@ -12,15 +12,19 @@
     "typegen": "sanity typegen generate"
   },
   "dependencies": {
-    "@sanity/icons": "^5.2.1",
-    "@sanity/vision": "^6.10.1",
-    "react": "^19.2.2",
-    "react-dom": "^19.2.2",
-    "sanity": "^6.10.1",
-    "styled-components": "^6.1.15"
+    "@sanity/icons": "^5.4.1",
+    "@sanity/vision": "^6.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^6.28.2",
+    "styled-components": "^6.7.0"
   },
   "devDependencies": {
-    "@types/react": "^19.2.0",
-    "typescript": "^5.7.0"
+    "@types/react": "^19.3.4",
+    "typescript": "^5.9.3"
+  },
+  "overrides": {
+    "js-yaml": "3.15.3",
+    "smol-toml": "1.9.1"
   }
 }
