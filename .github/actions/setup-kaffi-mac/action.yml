@@ -1,0 +1,56 @@
+name: Set up the kaffi build on macOS
+description: >
+  Gets a macOS runner ready to build apps/kaffi: ESP-IDF v5.4 with its pinned
+  CMake and Ninja, and kaffi's SF fonts. Kaffi draws in Apple's SF fonts,
+  which stay out of git and are made from the Mac's own system fonts by
+  scripts/gen_fonts.py, so the build can't run on Linux. The generated fonts
+  stay on the runner: never upload them as an artifact or cache them, since
+  they're licensed for Apple platforms only.
+
+  Run this before any secrets are written to the workspace: it downloads and
+  runs third-party code (uv, fonttools, lv_font_conv). The caller builds with
+  `. ~/esp/esp-idf/export.sh && idf.py build` in apps/kaffi.
+
+runs:
+  using: composite
+  steps:
+    - id: py
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.12"
+
+    # Third-party action, so pinned to a commit (v10.4.2).
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+      with:
+        enable-cache: false
+
+    - uses: actions/setup-node@v7
+      with:
+        node-version: "24"
+
+    # ESP-IDF and its toolchains (~1.5 GB) are cached. ESP-IDF's Python venv
+    # points at this exact interpreter, so the key carries its full version:
+    # a runner image with a newer 3.12 gets a fresh install, not a broken venv.
+    - name: Cache ESP-IDF
+      id: idf-cache
+      uses: actions/cache@v6
+      with:
+        path: |
+          ~/esp/esp-idf
+          ~/.espressif
+        key: esp-idf-v5.4-${{ runner.os }}-${{ runner.arch }}-py${{ steps.py.outputs.python-version }}
+
+    # Matches the espressif/idf:v5.4 image the Linux builds used. CMake and
+    # Ninja come from ESP-IDF's own pinned versions, not Homebrew's latest.
+    - name: Install ESP-IDF
+      if: steps.idf-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        git clone --quiet --depth 1 --branch v5.4 --recursive --shallow-submodules \
+          https://github.com/espressif/esp-idf.git ~/esp/esp-idf
+        ~/esp/esp-idf/install.sh esp32s3
+        python ~/esp/esp-idf/tools/idf_tools.py install cmake ninja
+
+    - name: Generate SF fonts
+      shell: bash
+      run: uv run --quiet --with fonttools==4.69.1 scripts/gen_fonts.py kaffi

@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Host tests radio
         run: apps/radio/test/run.sh
@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Host tests kaffi
         run: apps/kaffi/test/run.sh
@@ -32,12 +32,23 @@ jobs:
   # scripts/gen_fonts.py can make them from the system fonts.
   build-kaffi:
     runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+
+      - name: Set up ESP-IDF and fonts
+        uses: ./.github/actions/setup-kaffi-mac
 
       - name: Build kaffi
-        uses: ./.github/actions/build-kaffi-mac
+        shell: bash
+        working-directory: apps/kaffi
+        env:
+          IDF_TARGET: esp32s3
+        run: |
+          . ~/esp/esp-idf/export.sh
+          idf.py set-target esp32s3
+          idf.py build
 
       - name: Report binary size
         shell: bash

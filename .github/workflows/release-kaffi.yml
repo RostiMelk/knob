@@ -16,15 +16,16 @@ on:
 jobs:
   release:
     # A Mac runner: kaffi's SF fonts are made from the system fonts there
-    # (see .github/actions/build-kaffi-mac).
+    # (see .github/actions/setup-kaffi-mac).
     runs-on: macos-15
+    timeout-minutes: 30
     env:
       SANITY_PROJECT: j7764jbe
       SANITY_DATASET: production
       SANITY_API: v2024-01-01
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Resolve version
         shell: bash
@@ -38,6 +39,10 @@ jobs:
           echo "$VERSION" > apps/kaffi/version.txt
           echo "Releasing kaffi $VERSION"
 
+      # Before the tokens exist: this downloads and runs third-party code.
+      - name: Set up ESP-IDF and fonts
+        uses: ./.github/actions/setup-kaffi-mac
+
       - name: Inject Sanity tokens
         shell: bash
         run: |
@@ -47,7 +52,14 @@ jobs:
           EOF
 
       - name: Build
-        uses: ./.github/actions/build-kaffi-mac
+        shell: bash
+        working-directory: apps/kaffi
+        env:
+          IDF_TARGET: esp32s3
+        run: |
+          . ~/esp/esp-idf/export.sh
+          idf.py set-target esp32s3
+          idf.py build
 
       - name: Publish to Sanity
         shell: bash
