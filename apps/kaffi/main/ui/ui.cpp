@@ -30,6 +30,8 @@
 #include "lvgl.h"
 
 #include <algorithm>
+#include <atomic>
+#include <iterator>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -93,6 +95,7 @@ lv_obj_t *s_board_list;
 int s_focus;
 
 void (*s_office_picked)(int);
+std::atomic<int> s_max_pots{2}; // set once at boot, read on the UI task
 
 int balance_of(const Person &p) { return p.credit - p.cups; }
 
@@ -380,7 +383,9 @@ void build_log() {
   const Choice choices[] = {{"Took a cup", -1},
                             {"Brewed a pot", kaffi_brew_credit(1)},
                             {"Brewed two pots", kaffi_brew_credit(2)}};
-  for (int i = 0; i < 3; i++) {
+  // Row i > 0 logs a brew of i pots.
+  const int rows = std::min<int>(1 + s_max_pots, std::size(choices));
+  for (int i = 0; i < rows; i++) {
     lv_obj_t *row = ui_list_row(s_log_list, choices[i].text, false);
     char change[16];
     signed_text(choices[i].change, change, sizeof(change));
@@ -676,6 +681,8 @@ void ui_show_office_picker(void (*picked)(int office)) {
   backdrop_set(sky_of(0), false);
   display_unlock();
 }
+
+void ui_set_max_pots(int pots) { s_max_pots = pots; }
 
 #ifdef ESP_PLATFORM
 int ui_pick_office() {

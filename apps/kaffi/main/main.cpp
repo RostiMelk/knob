@@ -347,6 +347,7 @@ extern "C" void app_main() {
   }
   setenv("TZ", KAFFI_OFFICES[office].tz, 1);
   tzset();
+  ui_set_max_pots(KAFFI_OFFICES[office].max_pots);
 
   // No WiFi anywhere (no NVS credentials, nothing compiled in): captive
   // portal — scan the QR with a phone, pick a network, done. This is how a

@@ -35,14 +35,24 @@ struct KaffiOffice {
   const char *code; // capitals only
   uint32_t tile;
   uint32_t sky;
+  int max_pots = 2; // most pots one brew can be: 1 drops "Brewed two pots"
 };
 static constexpr KaffiOffice KAFFI_OFFICES[] = {
     {"Oslo", "CET-1CEST,M3.5.0,M10.5.0/3", "OSL", 0x4E5B82, 0x141A2C},
     {"San Francisco", "PST8PDT,M3.2.0,M11.1.0", "SFO", 0xC8642A, 0x2E1C0A},
-    {"London", "GMT0BST,M3.5.0/1,M10.5.0", "LON", 0x58935F, 0x0A0A0A},
+    {"London", "GMT0BST,M3.5.0/1,M10.5.0", "LON", 0x58935F, 0x0A0A0A, 1},
 };
 static constexpr int KAFFI_OFFICE_COUNT =
     sizeof(KAFFI_OFFICES) / sizeof(KAFFI_OFFICES[0]);
+
+// The log sheet has rows for a brew of one pot or two.
+constexpr bool kaffi_offices_valid() {
+  for (const KaffiOffice &o : KAFFI_OFFICES)
+    if (o.max_pots < 1 || o.max_pots > 2)
+      return false;
+  return true;
+}
+static_assert(kaffi_offices_valid(), "an office's max_pots is 1 or 2");
 
 // ─── A person plus their derived yearly stats (from the leaderboard query)
 struct Person {
