@@ -16,6 +16,9 @@ void ui_show_wifi_setup(const char *ap_name);
 int ui_pick_office();
 /// The picker itself: calls `picked` on the UI task with the office tapped.
 void ui_show_office_picker(void (*picked)(int office));
+/// The most pots one brew can log, 1 or 2 (default 2): the log sheet offers
+/// a brew row for each. Safe to call from any task.
+void ui_set_max_pots(int pots);
 
 /// Show a status message (connecting, errors, …).
 void ui_set_status(const char *msg);

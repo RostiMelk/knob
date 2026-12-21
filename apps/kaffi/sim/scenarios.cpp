@@ -146,6 +146,18 @@ void logging() {
   sim_run(500);
 }
 
+// An office with max_pots 1: the sheet stops at one pot.
+void one_pot_office() {
+  sim_mark("log: one-pot office");
+  ui_set_max_pots(1);
+  sim_tap(CX, 180);
+  sim_run(500);
+  sim_screenshot("09b-log-sheet-one-pot");
+  sim_swipe(CX, 120, CX, 340);
+  sim_run(500);
+  ui_set_max_pots(2);
+}
+
 void leaderboard() {
   sim_mark("board: swipe down");
   sim_touch_down(CX, 40);
@@ -190,6 +202,7 @@ void sim_scenarios(const char *people_dir) {
   first_boot();
   people();
   logging();
+  one_pot_office();
   leaderboard();
   offline();
   wifi_setup();
