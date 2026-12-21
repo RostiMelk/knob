@@ -14,45 +14,77 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Host tests radio
         run: apps/radio/test/run.sh
 
-  build:
+  kaffi-host-tests:
     runs-on: ubuntu-latest
-    container:
-      image: espressif/idf:v5.4
-    strategy:
-      matrix:
-        app: [kaffi]
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Host tests ${{ matrix.app }}
+      - name: Host tests kaffi
+        run: apps/kaffi/test/run.sh
+
+  # Kaffi draws in Apple's SF fonts, which can only be made on a Mac. This
+  # check builds on Linux with open stand-ins (Inter for SF Pro, Nunito for
+  # SF Rounded) cut to the same file names, so it proves the code builds
+  # without waiting for a macOS runner. Releases still build with the real
+  # fonts on macOS (release-kaffi.yml); nothing built here ships.
+  build-kaffi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: espressif/idf:v5.4
+    env:
+      # google/fonts at a fixed commit; files checked against these hashes.
+      FONTS_REF: ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9
+      INTER_SHA256: 29160a80ff49ddcab2c97711247e08b1fab27a484a329ce8b813d820dc559031
+      NUNITO_SHA256: bb55a5ca5c2042335b3991af27c4d0705d0ef41cac6164ac737fd8f2a1e85207
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Third-party action, so pinned to a commit (v10.4.2).
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951
+        with:
+          enable-cache: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Generate stand-in fonts
         shell: bash
         run: |
-          if [ -x apps/${{ matrix.app }}/test/run.sh ]; then
-            apps/${{ matrix.app }}/test/run.sh
-          fi
+          dir="$RUNNER_TEMP/standin"
+          mkdir -p "$dir"
+          base="https://raw.githubusercontent.com/google/fonts/$FONTS_REF/ofl"
+          curl -fsSL -o "$dir/inter.ttf" "$base/inter/Inter%5Bopsz,wght%5D.ttf"
+          curl -fsSL -o "$dir/nunito.ttf" "$base/nunito/Nunito%5Bwght%5D.ttf"
+          echo "$INTER_SHA256  $dir/inter.ttf" | sha256sum -c -
+          echo "$NUNITO_SHA256  $dir/nunito.ttf" | sha256sum -c -
+          KNOB_FONT_PRO="$dir/inter.ttf" KNOB_FONT_ROUNDED="$dir/nunito.ttf" \
+            uv run --quiet --with fonttools==4.69.1 scripts/gen_fonts.py kaffi
 
-      - name: Build ${{ matrix.app }}
+      - name: Build kaffi
         shell: bash
-        working-directory: apps/${{ matrix.app }}
+        working-directory: apps/kaffi
+        env:
+          IDF_TARGET: esp32s3
         run: |
           . $IDF_PATH/export.sh
           idf.py set-target esp32s3
           idf.py build
-        env:
-          IDF_TARGET: esp32s3
 
       - name: Report binary size
         shell: bash
-        working-directory: apps/${{ matrix.app }}
+        working-directory: apps/kaffi
         run: |
           . $IDF_PATH/export.sh
-          echo "## ${{ matrix.app }} — Binary Size" >> $GITHUB_STEP_SUMMARY
+          echo "## kaffi — Binary Size (stand-in fonts)" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
           idf.py size 2>/dev/null | tail -20 >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY

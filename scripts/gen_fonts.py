@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Generates the apps' LVGL fonts from Apple's system fonts on this Mac.
 
-    uv run --with fonttools scripts/gen_fonts.py [--force]   (npx for lv_font_conv)
+    uv run --with fonttools scripts/gen_fonts.py [--force] [app ...]   (npx for lv_font_conv)
+
+With app names, only those apps' fonts are made (CI builds kaffi alone).
 
 scripts/gen_assets.sh runs this before each build. Fonts that already exist
 are kept unless --force is given.
@@ -28,8 +30,11 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PRO = "/System/Library/Fonts/SFNS.ttf"
-ROUNDED = "/System/Library/Fonts/SFNSRounded.ttf"
+# KNOB_FONT_PRO / KNOB_FONT_ROUNDED swap in other variable fonts. Linux CI uses
+# open stand-ins (Inter, Nunito) only to check that the code builds; those
+# fonts must never end up on a device or in a release.
+PRO = os.environ.get("KNOB_FONT_PRO", "/System/Library/Fonts/SFNS.ttf")
+ROUNDED = os.environ.get("KNOB_FONT_ROUNDED", "/System/Library/Fonts/SFNSRounded.ttf")
 
 # SF's named instances.
 WEIGHTS = {
@@ -188,9 +193,19 @@ def instance(family, weight, size, glyphs, features):
     return path
 
 
+# Pinned: CI runs this with release secrets nearby, so no floating versions.
+LV_FONT_CONV = "lv_font_conv@1.5.3"
+
+
 def main():
     force = "--force" in sys.argv
+    apps = [arg for arg in sys.argv[1:] if not arg.startswith("-")]
+    unknown = [app for app in apps if app not in FONTS]
+    if unknown:
+        sys.exit(f"gen_fonts: no fonts for {', '.join(unknown)} (have {', '.join(FONTS)})")
     for app, fonts in FONTS.items():
+        if apps and app not in apps:
+            continue
         out_dir = os.path.join(ROOT, "apps", app, "main", "fonts")
         os.makedirs(out_dir, exist_ok=True)
         for name, family, weight, size, glyphs, features in fonts:
@@ -202,7 +217,7 @@ def main():
                 [
                     "npx",
                     "--yes",
-                    "lv_font_conv",
+                    LV_FONT_CONV,
                     "--bpp",
                     "4",
                     "--size",
