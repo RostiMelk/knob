@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds an app in the espressif/idf Docker image, so you don't need ESP-IDF
-# installed, and merges it into one file to flash from the browser.
+# installed, and merges it into one file to flash.
 #
 #   scripts/docker-build.sh [app]          (default: kaffi)
 #
@@ -11,12 +11,17 @@
 # 3. Merges bootloader, partition table, OTA data and app into
 #    apps/<app>/build/docker/<app>-merged.bin.
 #
-# Docker on a Mac can't reach USB, so flash from the Mac itself, either
+# Docker on a Mac can't reach USB, so flash from the Mac itself. The merged
+# image goes at 0x0 and wipes the knob's settings (Wi-Fi, office, unsent
+# taps), which suits a new knob:
 #   uvx esptool --chip esp32s3 write-flash 0x0 apps/<app>/build/docker/<app>-merged.bin
-# or from Chrome at https://espressif.github.io/esptool-js/: Connect,
-# address 0x0, pick the merged file, Program.
+# or from Chrome at https://espressif.github.io/esptool-js/ (address 0x0).
+# To update a knob and keep its settings, flash the parts instead:
+#   cd apps/<app>/build/docker && uvx esptool --chip esp32s3 write-flash @flash_args
 # If it finds the wrong chip, flip the USB-C cable; if it won't connect, hold
 # BOOT while plugging in.
+#
+# The build has the app's tokens compiled in: don't share the .bin files.
 #
 # The repo must be somewhere Docker can mount: with Colima, ~/Documents is
 # off limits by default; ~/projects works.
@@ -59,36 +64,43 @@ if [ "$APP" = kaffi ] && [ ! -f "$APP_DIR/sdkconfig.defaults.local" ]; then
 fi
 
 # ─── 2 + 3. Build and merge, in Docker ───────────────────────────────────────
-tty=(); [ -t 1 ] && tty=(-t)
-docker run --rm ${tty[@]+"${tty[@]}"} \
+# From a terminal, -it lets Ctrl-C reach the build.
+tty=(); [ -t 0 ] && [ -t 1 ] && tty=(-it)
+if ! docker run --rm ${tty[@]+"${tty[@]}"} \
   -v "$ROOT":/project \
   -w "/project/$APP_DIR" \
   -e APP="$APP" -e OUT="$OUT" \
   "$IDF_IMAGE" \
   bash -c '
     set -e
+    # A folder Docker cannot share shows up empty instead of failing.
+    [ -f CMakeLists.txt ] || { echo "the repo looks empty in Docker"; exit 1; }
     . "$IDF_PATH/export.sh" >/dev/null
     idf=(idf.py -B "$OUT" -D SDKCONFIG="$OUT/sdkconfig")
-    # An existing sdkconfig wins over sdkconfig.defaults*, so a changed
-    # default (say, tokens filled in later) would be ignored. Start afresh.
-    for f in sdkconfig.defaults*; do
-      if [ "$f" -nt "$OUT/sdkconfig" ]; then
-        echo "$f changed: regenerating sdkconfig"
-        rm -f "$OUT/sdkconfig"
-        break
-      fi
-    done
+    # An existing sdkconfig wins over sdkconfig.defaults*, so a defaults file
+    # changed, added or removed since the last build (say, tokens filled in
+    # later) would be ignored. Start afresh when they differ.
+    sum=$(for f in sdkconfig.defaults*; do echo "$f"; cat "$f"; done | sha256sum)
+    if [ -f "$OUT/sdkconfig" ] && [ "$sum" != "$(cat "$OUT/defaults.sha256" 2>/dev/null)" ]; then
+      echo "sdkconfig.defaults* changed: regenerating sdkconfig"
+      rm "$OUT/sdkconfig"
+    fi
     # set-target wipes the build dir, so only on the first run.
     [ -f "$OUT/CMakeCache.txt" ] || "${idf[@]}" set-target esp32s3
     "${idf[@]}" build
+    echo "$sum" > "$OUT/defaults.sha256"
     cd "$OUT"
     python -m esptool --chip esp32s3 merge_bin -o "$APP-merged.bin" @flash_args
-  '
-
-if [ ! -s "$APP_DIR/$OUT/$APP-merged.bin" ]; then
-  echo "docker-build: no merged image came back (is $ROOT shared with Docker?)" >&2
+  '; then
+  echo "docker-build: the build failed. If it says the repo looks empty, Docker can't" >&2
+  echo "  see $ROOT: with Colima, ~/Documents isn't shared; ~/projects is." >&2
   exit 1
 fi
+
 echo
-echo "Ready to flash: $ROOT/$APP_DIR/$OUT/$APP-merged.bin  (address 0x0)"
-echo "  https://espressif.github.io/esptool-js/"
+echo "Built $APP_DIR/$OUT/$APP-merged.bin"
+echo "New knob (wipes Wi-Fi, office and unsent taps), at 0x0:"
+echo "  uvx esptool --chip esp32s3 write-flash 0x0 $APP_DIR/$OUT/$APP-merged.bin"
+echo "  or https://espressif.github.io/esptool-js/"
+echo "Update a knob, keeping its settings:"
+echo "  (cd $APP_DIR/$OUT && uvx esptool --chip esp32s3 write-flash @flash_args)"

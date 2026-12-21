@@ -104,6 +104,9 @@ uvx esptool --chip esp32s3 write-flash 0x0 apps/kaffi/build/docker/kaffi-merged.
 
 Docker on a Mac can't reach USB, so flashing runs on the Mac, with `esptool` as above or from Chrome at [esptool-js](https://espressif.github.io/esptool-js/). The repo must be in a folder Docker can mount (with Colima, `~/Documents` isn't by default).
 
+- The merged image wipes the knob's settings (Wi-Fi, office, unsent taps), which suits a new knob. To update a knob and keep them, flash the parts: `cd apps/kaffi/build/docker && uvx esptool --chip esp32s3 write-flash @flash_args`.
+- The build has your tokens from `sdkconfig.defaults.local` compiled in, so don't share the `.bin` files.
+
 ## Creating a New App
 
 ### 1. Copy the template
