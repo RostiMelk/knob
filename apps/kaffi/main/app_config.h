@@ -39,6 +39,7 @@ struct KaffiOffice {
 static constexpr KaffiOffice KAFFI_OFFICES[] = {
     {"Oslo", "CET-1CEST,M3.5.0,M10.5.0/3", "OSL", 0x4E5B82, 0x141A2C},
     {"San Francisco", "PST8PDT,M3.2.0,M11.1.0", "SFO", 0xC8642A, 0x2E1C0A},
+    {"London", "GMT0BST,M3.5.0/1,M10.5.0", "LON", 0x58935F, 0x0A0A0A},
 };
 static constexpr int KAFFI_OFFICE_COUNT =
     sizeof(KAFFI_OFFICES) / sizeof(KAFFI_OFFICES[0]);
